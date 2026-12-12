@@ -14,6 +14,8 @@ namespace Soenneker.Calendly.HttpClients;
 /// <inheritdoc cref="ICalendlyOpenApiHttpClient" />
 public sealed class CalendlyOpenApiHttpClient : ICalendlyOpenApiHttpClient
 {
+    private readonly string _httpClientCacheKey = $"{nameof(CalendlyOpenApiHttpClient)}:{Guid.NewGuid():N}";
+
     private readonly IHttpClientCache _httpClientCache;
     private readonly IConfiguration _config;
 
@@ -27,7 +29,7 @@ public sealed class CalendlyOpenApiHttpClient : ICalendlyOpenApiHttpClient
 
     public ValueTask<HttpClient> Get(CancellationToken cancellationToken = default)
     {
-        return _httpClientCache.Get(nameof(CalendlyOpenApiHttpClient), (config: _config, baseUrl: _config["Calendly:ClientBaseUrl"] ?? _prodBaseUrl), static state =>
+        return _httpClientCache.Get(_httpClientCacheKey, (config: _config, baseUrl: _config["Calendly:ClientBaseUrl"] ?? _prodBaseUrl), static state =>
         {
             var apiKey = state.config.GetStringStrict("Calendly:ApiKey");
             string authHeaderName = state.config["Calendly:AuthHeaderName"] ?? "Authorization";
@@ -47,11 +49,11 @@ public sealed class CalendlyOpenApiHttpClient : ICalendlyOpenApiHttpClient
 
     public void Dispose()
     {
-        _httpClientCache.RemoveSync(nameof(CalendlyOpenApiHttpClient));
+        _httpClientCache.RemoveSync(_httpClientCacheKey);
     }
 
     public ValueTask DisposeAsync()
     {
-        return _httpClientCache.Remove(nameof(CalendlyOpenApiHttpClient));
+        return _httpClientCache.Remove(_httpClientCacheKey);
     }
 }
